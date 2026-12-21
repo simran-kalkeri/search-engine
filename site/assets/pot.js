@@ -15,6 +15,10 @@ function onWall(u, v, inside = 0) {
   const t = clamp(v), p = side.getPoint(t), d = side.getTangent(t), a = u * TAU, r = p.x - d.y * inside * WALL, y = p.y + d.x * inside * WALL + wobble(u) * t * t;
   return new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
 }
+function facing(u, v, inside) { // which way the wall faces, the same for every piece, so mended pieces leave no crease
+  const e = 0.004, a = clamp(v - e), b = clamp(v + e), n = onWall(u + e, v, inside).sub(onWall(u - e, v, inside)).cross(onWall(u, b, inside).sub(onWall(u, a, inside))).normalize();
+  return inside ? n.negate() : n;
+}
 function warp([u, v]) { // turns straight cuts into cracks, the same way for both neighbours
   const e = Math.min(1, v * 6, (1 - v) * 6);
   return [u + (e * (Math.sin(v * 23 + Math.sin(u * TAU * 3) * 2) * 0.03 + Math.sin(u * TAU * 11) * 0.016)) / WIDE, v + e * (Math.sin(u * TAU * 8 + v * 6) * 0.022 + Math.sin(u * TAU * 17) * 0.012)];
@@ -41,10 +45,23 @@ function cells() {
     return poly.map(([x, y]) => [x / WIDE, y]);
   });
 }
-function mesh(pos, uv, idx) {
+function mesh(pos, uv, idx, normal) {
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  if (normal) g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3)); else g.computeVertexNormals();
   return g;
+}
+function wholeSide(inside) { // the bowl in one piece
+  const pos = [], uv = [], idx = [], normal = [], U = 160, V = 40;
+  for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const u = i / U, v = j / V; pos.push(...onWall(u, v, inside)); normal.push(...facing(u, v, inside)); uv.push(u, v); }
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i, b = a + 1, c = a + U + 1, d = c + 1; if (inside) idx.push(a, d, b, a, c, d); else idx.push(a, b, d, a, d, c); }
+  return mesh(pos, uv, idx, normal);
+}
+function wholeRim() {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= 160; i++) for (const s of [0, 1]) { pos.push(...onWall(i / 160, 1, s)); uv.push(0, 0); }
+  for (let k = 0; k < 160; k++) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
+  return mesh(pos, uv, idx);
 }
 const STEP = 0.045, RINGS = 6;
 function shardOf(poly) {
@@ -57,12 +74,12 @@ function shardOf(poly) {
   });
   const c = poly.reduce((s, p) => [s[0] + p[0] / poly.length, s[1] + p[1] / poly.length], [0, 0]), home = onWall(c[0], c[1], 0.5), n = edge.length;
   const skin = (inside) => {
-    const pos = [], uv = [], idx = [], put = (u, v) => { pos.push(...onWall(u, v, inside).sub(home)); uv.push(u, v); };
+    const pos = [], uv = [], idx = [], normal = [], put = (u, v) => { pos.push(...onWall(u, v, inside).sub(home)); normal.push(...facing(u, v, inside)); uv.push(u, v); };
     put(...c);
     for (let r = 1; r <= RINGS; r++) for (const e of edge) put(mix(c[0], e[0], r / RINGS), mix(c[1], e[1], r / RINGS));
     const at = (r, k) => (r ? 1 + (r - 1) * n + (k % n) : 0), tri = (a, b, d) => (inside ? idx.push(a, d, b) : idx.push(a, b, d));
     for (let r = 0; r < RINGS; r++) for (let k = 0; k < n; k++) { tri(at(r, k), at(r + 1, k), at(r + 1, k + 1)); if (r) tri(at(r, k), at(r + 1, k + 1), at(r, k + 1)); }
-    return mesh(pos, uv, idx);
+    return mesh(pos, uv, idx, normal);
   };
   const pos = [], uv = [], idx = [];
   for (let k = 0; k <= n; k++) for (const s of [0, 1]) { pos.push(...onWall(...edge[k % n], s).sub(home)); uv.push(0, 0); }
@@ -109,6 +126,9 @@ export async function startPot(canvas, onPoke) {
   solid(new THREE.CylinderGeometry(0.76, 0.72, 0.11, 48), inside, bowl).position.y = 0.05;
   solid(new THREE.CylinderGeometry(0.72, 0.66, 0.16, 48, 1, true), clay, bowl).position.y = -0.06;
 
+  const spotless = new THREE.Group(); bowl.add(spotless); solid(wholeSide(0), glaze, spotless); solid(wholeSide(1), inside, spotless); solid(wholeRim(), clay, spotless);
+  const split = (yes) => { spotless.visible = !yes; for (const s of shards) s.g.visible = yes; };
+
   // gold: every crack once, along the outside and the inside
   const seams = [];
   shards.forEach((s, i) => s.cracks.forEach(({ line, mid }) => {
@@ -145,25 +165,21 @@ export async function startPot(canvas, onPoke) {
 
   // ---- falling apart and coming back
   const FRONT = shards.reduce((best, s, i) => { const d = apart(s.c[0], 0.04) * 3 + Math.abs(s.c[1] - 0.8); return d < best[0] ? [d, i] : best; }, [9, 0])[1];
-  const q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), from = new THREE.Vector3(), G = 11, REST = 1.35, BACK = 0.95, HOLD = 0.75, POUR = 1, LATE = 0.025, CRACK = 0.6;
+  const q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), from = new THREE.Vector3(), G = 11, REST = 1.35, BACK = 0.95, HOLD = 0.75, POUR = 1, LATE = 0.025;
   const grow = (m, k) => { m.visible = k > 0; m.geometry.setDrawRange(0, Math.ceil((m.geometry.index.count * k) / 6) * 6); };
-  let job = null, turn = 0, spin = 0, drag = null, missing = -1, visible = true, slow = 0, ratio = Math.min(devicePixelRatio, 2);
+  let job = null, shown = "", turn = 0, spin = 0, drag = null, missing = -1, visible = true, slow = 0, ratio = Math.min(devicePixelRatio, 2);
   function fallen(s, t) { // where a piece is, t seconds after the break
     const land = (s.speed.y + Math.sqrt(s.speed.y ** 2 + 2 * G * (s.home.y + 0.14 - LOW))) / G, k = Math.min(t, land), bounce = Math.sin(clamp((t - land) / 0.25) * Math.PI) * 0.12;
     s.g.position.set(s.home.x + s.speed.x * k, s.home.y + s.speed.y * k - (G * k * k) / 2 + bounce, s.home.z + s.speed.z * k);
     s.g.quaternion.setFromEuler(e0.set(s.spin.x * k, s.spin.y * k, s.spin.z * k)).slerp(s.flat, smooth(clamp(t / (land + 0.12))));
   }
   function pose(t) {
+    split(job.broken && t > job.wait);
     if (!job.broken) { // nothing to mend: a small happy hop
-      shards.forEach((s) => { s.g.position.copy(s.home); s.g.quaternion.identity(); }); bowl.position.y = 0.14 + Math.sin(clamp(t / 0.5) * Math.PI) * 0.28; return t > 0.5;
+      bowl.position.y = 0.14 + Math.sin(clamp(t / 0.5) * Math.PI) * 0.28; return t > 0.5;
     }
     bowl.position.y = 0.14;
-    if (t < CRACK) { // cracks run down from the rim before anything falls
-      const run = t / CRACK; shards.forEach((s) => { s.g.position.copy(s.home); s.g.quaternion.identity(); });
-      for (const s of seams) for (const m of s.cracks) grow(m, clamp(run * 2.2 - (1 - s.mid[1]) * 1.2));
-      return false;
-    }
-    t -= CRACK; const whole = t - REST - BACK - shards.length * LATE; // time since the last piece came home
+    t = Math.max(0, t - job.wait); const whole = t - REST - BACK - shards.length * LATE; // time since the last piece came home
     for (const s of seams) for (const m of s.cracks) grow(m, whole >= 0 && !s.of.includes(missing) ? 1 : 0);
     shards.forEach((s, i) => {
       fallen(s, Math.min(t, REST)); if (t < REST) return;
@@ -206,9 +222,11 @@ export async function startPot(canvas, onPoke) {
 
   return {
     // before and after: words as [letter, gold]. lost: there is a word the shop does not have
-    show({ before, after, broken, lost }) {
+    // rest: just stand there, spotless, until someone presses
+    show({ before, after, broken, lost, rest = false }) {
       missing = lost ? FRONT : -1; for (const s of seams) for (const m of [...s.meshes, ...s.cracks]) m.visible = false;
-      job = { after, broken: broken || lost, t: 0, done: false, swapped: false }; paint(job.broken ? before : after); turn = Math.round(turn / Math.PI) * Math.PI; spin = 0;
+      const word = JSON.stringify(before), wait = word === shown ? 0 : 0.45; shown = broken || lost ? word : ""; // let a new word be seen whole before it breaks
+      job = { after, wait, broken: !rest && (broken || lost), t: 0, done: false, swapped: false }; paint(broken || lost ? before : after); turn = Math.round(turn / Math.PI) * Math.PI; spin = 0;
       if (still) { job.t = 9; job.done = pose(9); }
     },
     night(on) { table.material.opacity = on ? 0.6 : 0.42; sun.intensity = on ? 1.5 : 2.1; renderer.toneMappingExposure = on ? 0.95 : 1.12; },

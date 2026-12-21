@@ -22,25 +22,33 @@ function letters(mended) {
 
 // ---- the bowl
 const PICKS = ["headfones", "wirelessmouse", "lether jaket", "pink mugg under 900", "sofa"];
-let pot = null, latest = null;
+const row = $("#hits");
+let goal = 0, pot = null, latest = null, pressed = false;
 const lookAtPot = () => { if (small()) $("#pot").scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" }); };
 function search(text) {
   const query = text.trim(); if (!query) { $("#q").focus(); return; }
-  $("#q").value = query; const a = engine.search(query, 4), m = a.mended, after = letters(m);
+  $("#q").value = query; const a = engine.search(query, 9999), m = a.mended, after = letters(m);
   latest = { before: plain(m.typed || query), after: after.length ? after : plain(query), broken: m.seams.length > 0, lost: m.unknown.length > 0 };
   const said = [...m.seams.map((s) => `“${s.old}” became “${s.new}”.`), ...m.unknown.map((w) => `Nothing in this shop is called “${w}”, so that piece stays missing.`)];
   if (!said.length) said.push("Nothing to mend.");
   for (const f of a.filters) said.push(`${f.field[0].toUpperCase()}${f.field.slice(1)} ${{ "<": "under", "<=": "up to", ">": "over", ">=": "from" }[f.op] || "is"} ${f.field === "price" ? rupees(f.value) : f.value}.`);
   said.push(`${a.total} found.`); $("#note").textContent = said.join(" ");
   $("#hits").replaceChildren(...a.hits.map(({ product: p }, i) => {
-    const li = make("li"), box = make("div"); li.style.setProperty("--c", COLORS[p.color]); li.style.animationDelay = `${(m.seams.length ? 1.9 : 0.1) + i * 0.09}s`;
+    const li = make("li"), box = make("div"); li.style.setProperty("--c", COLORS[p.color]); li.style.animationDelay = `${(m.seams.length ? 1.9 : 0.1) + Math.min(i, 5) * 0.09}s`;
     box.append(make("b", "", p.name), make("span", "", `${p.color}, ${p.material}, ${rupees(p.price)}`)); li.append(box); return li;
   }));
-  pot?.show(latest);
+  row.scrollTo({ left: 0, behavior: "instant" }); goal = 0; arrows(); pressed = true; pot?.show(latest);
 }
+// all the results sit in one row; the buttons move it by a screenful
+function arrows() { const end = row.scrollWidth - row.clientWidth; $("#move").hidden = end < 2; $("#left").disabled = row.scrollLeft < 2; $("#right").disabled = row.scrollLeft > end - 2; }
+const slide = (way) => { const step = row.children[1].offsetLeft - row.children[0].offsetLeft; goal = Math.min(row.scrollWidth - row.clientWidth, Math.max(0, goal + way * step * Math.max(1, Math.floor((row.clientWidth + 14) / step)))); row.scrollTo({ left: goal, behavior: still ? "auto" : "smooth" }); };
+$("#left").onclick = () => slide(-1); $("#right").onclick = () => slide(1); row.addEventListener("scroll", arrows, { passive: true }); row.addEventListener("scrollend", () => { goal = row.scrollLeft; }); addEventListener("resize", arrows);
 $("#ask").onsubmit = (e) => { e.preventDefault(); search($("#q").value); if (small()) { $("#q").blur(); lookAtPot(); } };
 $("#picks").append(...PICKS.map((p) => { const b = make("button", "", p); b.type = "button"; b.onclick = () => { search(p); lookAtPot(); }; return b; }));
-search($("#q").value);
+{ // at first the bowl is spotless and nothing has been mended
+  const typed = $("#q").value, plainly = engine.search(typed, 0, false).total;
+  latest = { before: plain(typed), after: plain(typed), broken: true, lost: false, rest: true }; $("#note").textContent = `As typed, “${typed}” finds ${plainly || "nothing"}. Press the bowl to break it.`;
+}
 
 // ---- plates
 {
@@ -164,7 +172,7 @@ search($("#q").value);
 $("#theme").onclick = () => { const next = dark() ? "light" : "dark"; document.documentElement.dataset.theme = next; localStorage.setItem("kintsugi-theme", next); pot?.night(next === "dark"); document.dispatchEvent(new Event("theme")); };
 $("#copy").onclick = async () => { try { await navigator.clipboard.writeText($(".code code").textContent); $("#copy").textContent = "Copied"; } catch { $("#copy").textContent = "Select and copy"; } setTimeout(() => { $("#copy").textContent = "Copy"; }, 1600); };
 try {
-  const { startPot } = await import("./pot.js?v=5"), tries = ["blak bootz", ...PICKS]; let next = 0;
-  pot = await startPot($("#pot"), () => { if (!pot.busy()) search(tries[++next % tries.length]); });
+  const { startPot } = await import("./pot.js?v=7"), tries = ["blak bootz", ...PICKS]; let next = 0;
+  pot = await startPot($("#pot"), () => { if (!pot.busy()) search(pressed ? tries[++next % tries.length] : $("#q").value || tries[0]); });
   pot.night(dark()); pot.show(latest);
 } catch (e) { console.warn("The 3D bowl could not start.", e); }
