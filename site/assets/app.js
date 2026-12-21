@@ -172,7 +172,7 @@ $("#picks").append(...PICKS.map((p) => { const b = make("button", "", p); b.type
 $("#theme").onclick = () => { const next = dark() ? "light" : "dark"; document.documentElement.dataset.theme = next; localStorage.setItem("kintsugi-theme", next); pot?.night(next === "dark"); document.dispatchEvent(new Event("theme")); };
 $("#copy").onclick = async () => { try { await navigator.clipboard.writeText($(".code code").textContent); $("#copy").textContent = "Copied"; } catch { $("#copy").textContent = "Select and copy"; } setTimeout(() => { $("#copy").textContent = "Copy"; }, 1600); };
 try {
-  const { startPot } = await import("./pot.js?v=7"), tries = ["blak bootz", ...PICKS]; let next = 0;
-  pot = await startPot($("#pot"), () => { if (!pot.busy()) search(pressed ? tries[++next % tries.length] : $("#q").value || tries[0]); });
+  const { startPot } = await import("./pot.js?v=8"), tries = ["blak bootz", ...PICKS]; let next = 0;
+  pot = await startPot($("#pot"), () => { if (!pot?.busy()) search(pressed ? tries[++next % tries.length] : $("#q").value || tries[0]); });
   pot.night(dark()); pot.show(latest);
 } catch (e) { console.warn("The 3D bowl could not start.", e); }

@@ -230,6 +230,6 @@ export async function startPot(canvas, onPoke) {
       if (still) { job.t = 9; job.done = pose(9); }
     },
     night(on) { table.material.opacity = on ? 0.6 : 0.42; sun.intensity = on ? 1.5 : 2.1; renderer.toneMappingExposure = on ? 0.95 : 1.12; },
-    busy: () => Boolean(job && !job.done),
+    busy: () => Boolean(job && job.broken && !job.done),
   };
 }
