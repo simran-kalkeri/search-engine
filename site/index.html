@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 <script>document.documentElement.dataset.theme = localStorage.getItem("kintsugi-theme") || "light";</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
 </head>
@@ -29,7 +29,7 @@
     <form id="ask" role="search"><input id="q" aria-label="Search the shop" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" value="blak bootz"><button>Search</button></form>
     <div id="picks" role="group" aria-label="Searches to try"></div>
   </div>
-  <div class="found"><div class="bar"><p id="note" aria-live="polite"></p><span id="move" hidden><button id="left" aria-label="Earlier results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="right" aria-label="More results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></span></div><ol id="hits" tabindex="0" aria-label="Results"></ol></div>
+  <div class="found"><p id="note" aria-live="polite"></p><div class="row"><button id="left" hidden aria-label="Earlier results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><ol id="hits" tabindex="0" aria-label="Results"></ol><button id="right" hidden aria-label="More results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
 </header>
 
 <main>
@@ -61,6 +61,6 @@ python app.py samples/products.json</code></pre><button id="copy">Copy</button><
   <p class="foot"><a href="https://github.com/simran-kalkeri/search-engine">Code on GitHub</a><a href="https://simran-kalkeri.github.io/">Made by Simran Kalkeri</a></p>
 </section>
 </main>
-<script type="module" src="assets/app.js?v=7"></script>
+<script type="module" src="assets/app.js?v=8"></script>
 </body>
 </html>

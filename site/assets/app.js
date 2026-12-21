@@ -40,7 +40,7 @@ function search(text) {
   row.scrollTo({ left: 0, behavior: "instant" }); goal = 0; arrows(); pressed = true; pot?.show(latest);
 }
 // all the results sit in one row; the buttons move it by a screenful
-function arrows() { const end = row.scrollWidth - row.clientWidth; $("#move").hidden = end < 2; $("#left").disabled = row.scrollLeft < 2; $("#right").disabled = row.scrollLeft > end - 2; }
+function arrows() { $("#left").hidden = $("#right").hidden = row.children.length <= parseFloat(getComputedStyle(row).getPropertyValue("--show")); const end = row.scrollWidth - row.clientWidth; $("#left").disabled = row.scrollLeft < 2; $("#right").disabled = row.scrollLeft > end - 2; }
 const slide = (way) => { const step = row.children[1].offsetLeft - row.children[0].offsetLeft; goal = Math.min(row.scrollWidth - row.clientWidth, Math.max(0, goal + way * step * Math.max(1, Math.floor((row.clientWidth + 14) / step)))); row.scrollTo({ left: goal, behavior: still ? "auto" : "smooth" }); };
 $("#left").onclick = () => slide(-1); $("#right").onclick = () => slide(1); row.addEventListener("scroll", arrows, { passive: true }); row.addEventListener("scrollend", () => { goal = row.scrollLeft; }); addEventListener("resize", arrows);
 $("#ask").onsubmit = (e) => { e.preventDefault(); search($("#q").value); if (small()) { $("#q").blur(); lookAtPot(); } };
