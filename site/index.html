@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kintsugi: a search that mends what you typed</title>
+<meta name="description" content="A shop search that repairs broken words in gold, shows you the repair, and finds what you meant. Type something badly and see.">
+<meta property="og:title" content="Go on, spell it badly">
+<meta property="og:description" content="A shop search that repairs broken words in gold and finds what you meant.">
+<meta name="theme-color" content="#c8321d">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=3">
+<script>document.documentElement.dataset.theme = localStorage.getItem("kintsugi-theme") || "light";</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<header class="hero" id="top">
+  <canvas id="pot" aria-hidden="true"></canvas>
+  <nav>
+    <span><a class="wide" href="#plates">Mend a plate</a><a class="wide" href="#urn">Fill the urn</a><a class="wide" href="#kiln">Open the kiln</a><a class="wide" href="#run">Run it</a><a href="https://github.com/simran-kalkeri/search-engine">GitHub</a></span>
+    <button id="theme" aria-label="Switch between light and dark"><i></i></button>
+  </nav>
+  <div class="say">
+    <h1>Go on, spell&nbsp;it badly</h1>
+    <p>A shop search that mends broken words in gold, shows you the repair, and finds what you meant.</p>
+    <form id="ask" role="search"><input id="q" aria-label="Search the shop" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" value="blak bootz"><button>Search</button></form>
+    <div id="picks" role="group" aria-label="Searches to try"></div>
+  </div>
+  <div class="found" aria-live="polite"><p id="note"></p><ol id="hits"></ol></div>
+</header>
+
+<main>
+<section id="plates" class="plates">
+  <div class="head"><h2>Six ways to break a word</h2><p>Tap a plate to mend it. It goes through the words the shop really uses and takes the smallest repair that fits the rest of your search.</p></div>
+  <ul id="rack"></ul>
+</section>
+
+<section id="urn" class="urn">
+  <div class="head"><h2>The pot remembers</h2><p>Pick the mug you would buy. Each new visitor’s pick drops a ball in the urn, and the mug with more balls climbs the shelf.</p></div>
+  <div class="bench">
+    <canvas id="balls" role="img" aria-label="An urn holding five plain balls and one ball for every pick"></canvas>
+    <div class="shelf"><ol id="mugs"></ol><p id="lift" aria-live="polite">Five plain balls start it off, so one early pick can’t take over.</p></div>
+  </div>
+</section>
+
+<section id="kiln" class="kiln">
+  <div class="head"><h2 id="k-title">200 broken searches, 199 right</h2><p>Every bowl is one badly typed search in a made-up shop of 450 products. Gold means the first product shown was a right one.</p><button id="fire" role="switch" aria-checked="true"><i></i><span>Repair on</span></button></div>
+  <p id="k-say" aria-live="polite"></p>
+  <div id="bowls" tabindex="0" role="group" aria-label="200 searches. Use the arrow keys to look at each one."></div>
+</section>
+
+<section id="run" class="run"><div class="two">
+  <div class="head"><h2>Put your own shop in it</h2><p>Swap the sample for any JSON or CSV file of products. It learns its words from them, so there is no list of typos to keep up.</p></div>
+  <div class="code"><pre tabindex="0"><code>git clone https://github.com/simran-kalkeri/search-engine
+cd search-engine
+pip install -r requirements.txt
+python app.py samples/products.json</code></pre><button id="copy">Copy</button></div></div>
+  <p class="foot"><a href="https://github.com/simran-kalkeri/search-engine">Code on GitHub</a><a href="https://simran-kalkeri.github.io/">Made by Simran Kalkeri</a></p>
+</section>
+</main>
+<script type="module" src="assets/app.js?v=4"></script>
+</body>
+</html>

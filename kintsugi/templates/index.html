@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kintsugi shop search</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root { --glaze: #c8321d; --ink: #2a120d; --bone: #f7f1e6; --gold: #ffc53d; --fire: #ffc53d; }
+* { box-sizing: border-box; margin: 0; } body { font: 500 1.05rem/1.5 "Zen Maru Gothic", system-ui, sans-serif; background: var(--glaze); color: var(--ink); padding: clamp(1rem, 4vw, 3rem); } h1, #mended, #say { color: var(--bone); } button, input { font: inherit; color: inherit; } :focus-visible { outline: .2rem solid var(--fire); outline-offset: .15rem; }
+main { max-width: 74rem; margin: auto; } h1 { font: 400 clamp(2rem, 6vw, 4rem)/1.05 "Potta One", sans-serif; margin-bottom: 1.2rem; }
+form { display: flex; background: var(--bone); border-radius: 3rem; padding: .4rem; } form input { flex: 1; min-width: 0; border: 0; background: none; padding: .7rem 1.4rem; font-size: 1.25rem; font-weight: 700; outline-offset: .5rem; } form button { border: 0; border-radius: 3rem; background: var(--ink); color: var(--bone); padding: .6rem 1.6rem; font-weight: 700; cursor: pointer; }
+#mended { font: 400 clamp(1.6rem, 4vw, 2.8rem)/1.2 "Potta One", sans-serif; margin: 1.6rem 0 .3rem; } #mended i { font-style: normal; color: var(--gold); } #say { min-height: 1.6rem; } #say button { border: 0; background: none; text-decoration: underline; font-weight: 700; cursor: pointer; padding: 0 0 0 .4rem; }
+#hits { list-style: none; padding: 0; margin-top: 1.4rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; } #hits button { width: 100%; height: 100%; text-align: left; background: var(--bone); border: 0; border-radius: 2rem .5rem 2rem .5rem; padding: 1.2rem 1.3rem; cursor: pointer; } #hits button:hover { background: #fff; } #hits b { display: block; font-weight: 900; line-height: 1.25; } #hits .price { font-weight: 900; font-size: 1.3rem; display: block; margin-top: .6rem; }
+#more { margin-top: 1.2rem; border: 0; border-radius: 3rem; background: var(--ink); color: var(--bone); padding: .7rem 1.6rem; font-weight: 700; cursor: pointer; }
+dialog { border: 0; border-radius: 2.5rem .6rem 2.5rem .6rem; background: var(--bone); color: var(--ink); padding: 2rem; width: min(36rem, 92vw); margin: auto; } dialog::backdrop { background: #2a120daa; } dialog h2 { font: 400 1.6rem/1.15 "Potta One", sans-serif; margin-bottom: .8rem; } dialog dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1.2rem; } dt { font-weight: 900; } dd { margin: 0; } dialog h3 { margin: 1.2rem 0 .2rem; font-size: 1rem; font-weight: 900; } dialog form { padding: 0; background: none; margin-top: 1.4rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Type it however it comes out</h1>
+<form id="ask" role="search"><input id="q" name="q" list="ideas" autocomplete="off" aria-label="Search {{ count }} products" placeholder="blak bootz under 9000" autofocus><datalist id="ideas"></datalist><button>Search</button></form>
+<p id="mended" aria-live="polite"></p><p id="say"></p>
+<ol id="hits"></ol><button id="more" hidden>Show more</button>
+</main>
+<dialog id="card" aria-labelledby="name"><h2 id="name"></h2><dl id="facts"></dl><div id="near"></div><form method="dialog"><button>Close</button></form></dialog>
+<script>
+const $ = (s) => document.querySelector(s), el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+let query = "", page = 1, repair = true, turn = 0;
+const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); };
+async function search(fresh = true) {
+  const mine = ++turn; if (fresh) page = 1; let a;
+  try { a = await get(`/api/search?${new URLSearchParams({ q: query, page, repair: repair ? 1 : 0 })}`); } catch { $("#say").textContent = "The search did not answer. Is the app still running?"; return; }
+  if (mine !== turn) return;
+  if (fresh) {
+    $("#hits").replaceChildren(); const line = $("#mended"), say = $("#say"); line.replaceChildren(); say.replaceChildren();
+    if (a.seams.length) { let words = a.query.split(" "); for (const s of a.seams) { const n = s.new.split(" ").length, at = words.findIndex((w, i) => typeof w === "string" && words.slice(i, i + n).join(" ") === s.new); if (at >= 0) words.splice(at, n, s); } words.forEach((w, i) => { if (i) line.append(" "); if (typeof w === "string") line.append(w); else [...w.new].forEach((c, k) => line.append(w.gold.includes(k) ? el("i", c) : c)); }); }
+    say.append([`${a.total} found`, ...a.filters, ...a.unknown.map((w) => `nothing here called “${w}”`)].join(", ")); if (a.seams.length || !repair) { const b = el("button", repair ? "Search exactly what I typed" : "Mend it for me"); b.onclick = () => { repair = !repair; search(); }; say.append(b); }
+  }
+  for (const { product: p } of a.hits) { const li = el("li"), b = el("button"); b.append(el("b", p.name), el("span", [p.color, p.material].filter(Boolean).join(", ")), el("span", p.price != null ? `₹${Number(p.price).toLocaleString("en-IN")}` : "", "price")); b.onclick = () => open(p.id); li.append(b); $("#hits").append(li); }
+  $("#more").hidden = a.page >= a.pages;
+}
+async function open(id) {
+  if (query) fetch("/api/click", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, product: id }) });
+  const a = await get(`/api/product/${encodeURIComponent(id)}`); $("#name").textContent = a.product.name; $("#facts").replaceChildren(...Object.entries(a.product).filter(([k]) => !["id", "name"].includes(k)).flatMap(([k, v]) => [el("dt", k.replaceAll("_", " ")), el("dd", Array.isArray(v) ? v.join(", ") : v)]));
+  $("#near").replaceChildren(); for (const [title, list] of [["Similar", a.similar], ["People also opened", a.also_opened]]) if (list.length) $("#near").append(el("h3", title), el("p", list.map((p) => p.name).join(", ")));
+  if (!$("#card").open) $("#card").showModal();
+}
+$("#ask").onsubmit = (e) => { e.preventDefault(); query = $("#q").value.trim(); repair = true; if (query) search(); };
+$("#more").onclick = () => { page++; search(false); };
+let wait; $("#q").oninput = () => { clearTimeout(wait); wait = setTimeout(async () => { try { $("#ideas").replaceChildren(...(await get(`/api/suggest?${new URLSearchParams({ q: $("#q").value })}`)).map((v) => { const o = el("option"); o.value = v; return o; })); } catch { /* suggestions are a bonus */ } }, 150); };
+</script>
+</body>
+</html>

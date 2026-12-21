@@ -1,0 +1,69 @@
+{
+ "products": 450,
+ "seed": 2026,
+ "queries": 200,
+ "clean": {
+  "first_right": 200,
+  "found_in_top_5": 1.0
+ },
+ "broken": {
+  "first_right": 199,
+  "found_in_top_5": 0.993
+ },
+ "broken, repair off": {
+  "first_right": 3,
+  "found_in_top_5": 0.026
+ },
+ "mended_exactly": 198,
+ "clean_left_alone": 200,
+ "by_hand_seen": {
+  "total": 50,
+  "mended": 50,
+  "missed": []
+ },
+ "by_hand_unseen": {
+  "total": 50,
+  "mended": 44,
+  "missed": [
+   [
+    "jackit wolen",
+    "jacket wolen"
+   ],
+   [
+    "sandles",
+    "candle"
+   ],
+   [
+    "stainles watch",
+    "stainles watch"
+   ],
+   [
+    "sospan",
+    "sospan"
+   ],
+   [
+    "cheff knif",
+    "chef knit"
+   ],
+   [
+    "ofice chare",
+    "office charger"
+   ]
+  ]
+ },
+ "things_not_sold": {
+  "total": 40,
+  "left_alone": 38,
+  "bent": [
+   [
+    "crayon",
+    "carbon"
+   ],
+   [
+    "spanner",
+    "spinner"
+   ]
+  ]
+ },
+ "median_ms": 40.6
+}
