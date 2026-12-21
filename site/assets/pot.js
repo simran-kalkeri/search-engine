@@ -92,6 +92,7 @@ export async function startPot(canvas, onPoke) {
   const inside = new THREE.MeshPhysicalMaterial({ color: "#5fa98a", roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2, envMapIntensity: 0.42 });
   const clay = new THREE.MeshStandardMaterial({ color: "#c79a72", roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.4 });
   const leaf = new THREE.MeshStandardMaterial({ color: "#ffb521", metalness: 1, roughness: 0.24, envMapIntensity: 0.95 });
+  const gap = new THREE.MeshBasicMaterial({ color: "#1c0b07" });
   const solid = (geo, mat, parent) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
 
   const bowl = new THREE.Group(); bowl.position.y = 0.14; scene.add(bowl);
@@ -121,7 +122,10 @@ export async function startPot(canvas, onPoke) {
       }
       geo.computeVertexNormals(); const m = new THREE.Mesh(geo, leaf); m.castShadow = true; m.visible = false; bowl.add(m); return m;
     });
-    seams.push({ mid, of: [i], meshes });
+    const cracks = [0, 1].map((inner) => { // the open crack, thinner than the gold that will cover it
+      const curve = new THREE.CatmullRomCurve3(line.map(([u, v]) => onWall(u, v, inner))), m = new THREE.Mesh(new THREE.TubeGeometry(curve, line.length * 2, 0.017, 5), gap); m.visible = false; bowl.add(m); return m;
+    });
+    seams.push({ mid, of: [i], meshes, cracks });
   }));
 
   // ---- the word on its side. words: each a list of [letter, is it gold]
@@ -141,7 +145,8 @@ export async function startPot(canvas, onPoke) {
 
   // ---- falling apart and coming back
   const FRONT = shards.reduce((best, s, i) => { const d = apart(s.c[0], 0.04) * 3 + Math.abs(s.c[1] - 0.8); return d < best[0] ? [d, i] : best; }, [9, 0])[1];
-  const q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), from = new THREE.Vector3(), G = 11, REST = 1.35, BACK = 0.95, POUR = 0.85, LATE = 0.025;
+  const q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), from = new THREE.Vector3(), G = 11, REST = 1.35, BACK = 0.95, HOLD = 0.75, POUR = 1, LATE = 0.025, CRACK = 0.6;
+  const grow = (m, k) => { m.visible = k > 0; m.geometry.setDrawRange(0, Math.ceil((m.geometry.index.count * k) / 6) * 6); };
   let job = null, turn = 0, spin = 0, drag = null, missing = -1, visible = true, slow = 0, ratio = Math.min(devicePixelRatio, 2);
   function fallen(s, t) { // where a piece is, t seconds after the break
     const land = (s.speed.y + Math.sqrt(s.speed.y ** 2 + 2 * G * (s.home.y + 0.14 - LOW))) / G, k = Math.min(t, land), bounce = Math.sin(clamp((t - land) / 0.25) * Math.PI) * 0.12;
@@ -153,15 +158,22 @@ export async function startPot(canvas, onPoke) {
       shards.forEach((s) => { s.g.position.copy(s.home); s.g.quaternion.identity(); }); bowl.position.y = 0.14 + Math.sin(clamp(t / 0.5) * Math.PI) * 0.28; return t > 0.5;
     }
     bowl.position.y = 0.14;
+    if (t < CRACK) { // cracks run down from the rim before anything falls
+      const run = t / CRACK; shards.forEach((s) => { s.g.position.copy(s.home); s.g.quaternion.identity(); });
+      for (const s of seams) for (const m of s.cracks) grow(m, clamp(run * 2.2 - (1 - s.mid[1]) * 1.2));
+      return false;
+    }
+    t -= CRACK; const whole = t - REST - BACK - shards.length * LATE; // time since the last piece came home
+    for (const s of seams) for (const m of s.cracks) grow(m, whole >= 0 && !s.of.includes(missing) ? 1 : 0);
     shards.forEach((s, i) => {
       fallen(s, Math.min(t, REST)); if (t < REST) return;
       from.copy(s.g.position); const k = smooth(clamp((t - REST - i * LATE) / BACK));
       if (i === missing) { s.g.position.set(mix(from.x, 0.7, k), mix(from.y, LOW - 0.14, k), mix(from.z, 2.05, k)); return; } // nobody has this word, so its piece stays on the table
       s.g.position.lerpVectors(from, s.home, k).addScaledVector(s.out, Math.sin(k * Math.PI) * 0.35); s.g.position.y += Math.sin(k * Math.PI) * 0.5; s.g.quaternion.slerp(q0.identity(), k);
     });
-    if (t > REST && !job.swapped) { job.swapped = true; paint(job.after); }
-    const pour = clamp((t - REST - BACK - shards.length * LATE) / POUR);
-    for (const s of seams) { const k = s.of.includes(missing) ? 0 : clamp(pour * 1.7 - s.mid[1] * 0.7); for (const m of s.meshes) { m.visible = k > 0; m.geometry.setDrawRange(0, Math.ceil((m.geometry.index.count * k) / 6) * 6); } }
+    const pour = clamp((whole - HOLD) / POUR);
+    if (pour > 0.45 && !job.swapped) { job.swapped = true; paint(job.after); } // the word mends as the gold runs past it
+    for (const s of seams) { const k = s.of.includes(missing) ? 0 : clamp(pour * 1.7 - s.mid[1] * 0.7); for (const m of s.meshes) grow(m, k); }
     return pour >= 1;
   }
 
@@ -195,7 +207,7 @@ export async function startPot(canvas, onPoke) {
   return {
     // before and after: words as [letter, gold]. lost: there is a word the shop does not have
     show({ before, after, broken, lost }) {
-      missing = lost ? FRONT : -1; for (const s of seams) for (const m of s.meshes) m.visible = false;
+      missing = lost ? FRONT : -1; for (const s of seams) for (const m of [...s.meshes, ...s.cracks]) m.visible = false;
       job = { after, broken: broken || lost, t: 0, done: false, swapped: false }; paint(job.broken ? before : after); turn = Math.round(turn / Math.PI) * Math.PI; spin = 0;
       if (still) { job.t = 9; job.done = pose(9); }
     },

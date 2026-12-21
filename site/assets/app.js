@@ -164,7 +164,7 @@ search($("#q").value);
 $("#theme").onclick = () => { const next = dark() ? "light" : "dark"; document.documentElement.dataset.theme = next; localStorage.setItem("kintsugi-theme", next); pot?.night(next === "dark"); document.dispatchEvent(new Event("theme")); };
 $("#copy").onclick = async () => { try { await navigator.clipboard.writeText($(".code code").textContent); $("#copy").textContent = "Copied"; } catch { $("#copy").textContent = "Select and copy"; } setTimeout(() => { $("#copy").textContent = "Copy"; }, 1600); };
 try {
-  const { startPot } = await import("./pot.js?v=4"), tries = ["blak bootz", ...PICKS]; let next = 0;
+  const { startPot } = await import("./pot.js?v=5"), tries = ["blak bootz", ...PICKS]; let next = 0;
   pot = await startPot($("#pot"), () => { if (!pot.busy()) search(tries[++next % tries.length]); });
   pot.night(dark()); pot.show(latest);
 } catch (e) { console.warn("The 3D bowl could not start.", e); }
