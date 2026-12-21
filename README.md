@@ -7,6 +7,8 @@ Type `blak bootz` and most shop searches come back empty. This one repairs the q
 ![SQLite](https://img.shields.io/badge/Clicks-SQLite-003B57?logo=sqlite&logoColor=white)
 [![Tests](https://github.com/simran-kalkeri/search-engine/actions/workflows/tests.yml/badge.svg)](https://github.com/simran-kalkeri/search-engine/actions/workflows/tests.yml)
 
+**[See the project site](https://simran-kalkeri.github.io/search-engine/)**: spell something badly and watch the bowl break and mend.
+
 It began as an internship project on e-commerce product search. Flask is the only thing it needs.
 
 ## Run it

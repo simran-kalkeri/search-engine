@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 _COMPARE: dict[str, Callable[[float, float], bool]] = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge, "=": operator.eq}
-_NUMBER = r"(?:rs\.? ?|₹ ?|inr ?)?(\d[\d,]*(?:\.\d+)?)(k)?(?![\w.])"
+_NUMBER = r"(?:rs\.? ?|₹ ?|inr ?)?(\d[\d,]*(?:\.\d+)?)(k)?(?: ?(?:rs|rupees|inr))?(?!\w|\.\d)"
 _FIELD = re.compile(r"""(?<!\S)([a-z_]+)(<=|>=|<|>|=|:)(?:"([^"]*)"|(\S+))""", re.I)
 _BETWEEN = re.compile(rf"\bbetween {_NUMBER} (?:and|to) {_NUMBER}", re.I)
 _LIMIT = re.compile(rf"\b(under|below|less than|cheaper than|up to|over|above|more than|at least) {_NUMBER}", re.I)

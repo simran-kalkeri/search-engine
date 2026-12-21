@@ -111,6 +111,26 @@ def test_other_column_names(tmp_path):
     assert Engine(tmp_path / "shop.csv").search("cafe").total == 1
 
 
+def test_untidy_files(tmp_path):
+    rows = [{"id": 2, "name": "mug x", "rating": "good"}, {"name": "mug b", "rating": "4.5/5"}, {"name": "mug c"}, {"colour": "red"}]
+    (tmp_path / "shop.json").write_text(json.dumps(rows), encoding="utf-8")
+    shop = Engine(tmp_path / "shop.json")
+    assert [p["id"] for p in shop.products] == ["2", "1", "3", "4"]
+    assert [h.product["name"] for h in shop.search("mug").hits] == ["mug b", "mug x", "mug c"]
+    assert Engine([]).search("mug").total == 0
+    (tmp_path / "twice.json").write_text('[{"id": 1}, {"id": 1}]', encoding="utf-8")
+    with pytest.raises(ValueError, match="same id"):
+        load(tmp_path / "twice.json")
+
+
+def test_rupees_after_the_number():
+    assert [(split(q, {"price"})[0], str(split(q, {"price"})[1][0])) for q in ("laptop under 40000 rs", "mug under 1.5k.", "mug below 900 rupees")] == [
+        ("laptop", "price < 40000"),
+        ("mug .", "price < 1500"),
+        ("mug", "price < 900"),
+    ]
+
+
 def test_words():
     assert words("16 GB Café-au-lait 6.5 inch") == ["16gb", "cafe", "au", "lait", "6.5inch"]
     assert [stem(w) for w in ("glasses", "watches", "batteries", "glass", "mugs")] == ["glass", "watch", "battery", "glass", "mug"]

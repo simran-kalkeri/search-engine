@@ -36,6 +36,8 @@ def test_browser_and_python_give_the_same_answers():
         "between 1k and 2,500 lamp",
         "rating>=4.7",
         "size:9 boots",
+        "laptop under 40000 rs",
+        "mug under 1.5k.",
         "",
         "!!!",
         "café mug",

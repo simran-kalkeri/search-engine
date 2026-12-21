@@ -118,7 +118,7 @@ class Repairer {
   }
 }
 
-const NUMBER = String.raw`(?:rs\.? ?|₹ ?|inr ?)?(\d[\d,]*(?:\.\d+)?)(k)?(?![\w.])`;
+const NUMBER = String.raw`(?:rs\.? ?|₹ ?|inr ?)?(\d[\d,]*(?:\.\d+)?)(k)?(?: ?(?:rs|rupees|inr))?(?!\w|\.\d)`;
 const FIELD = /(?<!\S)([a-z_]+)(<=|>=|<|>|=|:)(?:"([^"]*)"|(\S+))/gi, BETWEEN = new RegExp(String.raw`\bbetween ${NUMBER} (?:and|to) ${NUMBER}`, "gi"), LIMIT = new RegExp(String.raw`\b(under|below|less than|cheaper than|up to|over|above|more than|at least) ${NUMBER}`, "gi");
 const WORDED = { under: "<", below: "<", "less than": "<", "cheaper than": "<", "up to": "<=", over: ">", above: ">", "more than": ">", "at least": ">=" };
 const COMPARE = { "<": (a, b) => a < b, "<=": (a, b) => a <= b, ">": (a, b) => a > b, ">=": (a, b) => a >= b, "=": (a, b) => a === b };
@@ -174,7 +174,7 @@ export class Engine {
     } else if (filters.length) this.products.forEach((_, n) => ok(n) && scores.set(n, 0));
     const clicked = this.clicks.get(terms.join(" ")) || new Map(), everyone = [...clicked.values()].reduce((a, b) => a + b, 0);
     for (const [n, c] of clicked) if (scores.has(n)) scores.set(n, scores.get(n) * (1 + (0.5 * c) / (everyone + 5)));
-    const order = [...scores.keys()].sort((a, b) => round(scores.get(b), 9) - round(scores.get(a), 9) || (this.products[b].rating || 0) - (this.products[a].rating || 0) || a - b);
+    const order = [...scores.keys()].sort((a, b) => round(scores.get(b), 9) - round(scores.get(a), 9) || (toNumber(this.products[b].rating) || 0) - (toNumber(this.products[a].rating) || 0) || a - b);
     return { mended, filters, total: order.length, hits: order.slice(0, limit).map((n) => ({ product: this.products[n], n, score: scores.get(n), clicks: clicked.get(n) || 0 })) };
   }
   click(query, n) {

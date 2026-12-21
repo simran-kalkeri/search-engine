@@ -10,7 +10,7 @@ from typing import Any
 
 from . import catalog
 from .clicks import Clicks
-from .filters import Filter, split
+from .filters import Filter, split, to_number
 from .repair import Mended, Repairer
 from .text import STOP, stem, words
 
@@ -85,7 +85,7 @@ class Engine:
         for product_id, count in clicked.items():
             if (n := self.by_id.get(product_id)) in scores:
                 scores[n] *= 1 + 0.5 * count / (everyone + 5)  # Polya's urn: every click adds a ball, five plain ones start it off
-        order = sorted(scores, key=lambda n: (-round(scores[n], 9), -float(self.products[n].get("rating") or 0), n))
+        order = sorted(scores, key=lambda n: (-round(scores[n], 9), -(to_number(self.products[n].get("rating")) or 0), n))
         hits = [Hit(self.products[n], round(scores[n], 4), tuple(sorted(matched.get(n, ()))), clicked.get(self.products[n]["id"], 0)) for n in order[offset : offset + limit]]
         return Answer(mended, filters, hits, len(order))
 
